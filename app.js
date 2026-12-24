@@ -153,6 +153,7 @@ const soundToggle = $('soundToggle');
 function applySound() {
   for (const el of slots) el.muted = !(soundOn && el === scene.active);
   soundToggle.textContent = soundOn ? '🔊' : '🔇';
+  applyMusicOutput();
 }
 function start(withSound) {
   if (started) return;
@@ -161,10 +162,11 @@ function start(withSound) {
   lastTick = performance.now();
   advanceScene('start');
   applySound();
+  if (withSound) musicAutoStart();
 }
 $('gateSound').addEventListener('click', () => start(true));
 $('gateMute').addEventListener('click', () => start(false));
-soundToggle.addEventListener('click', () => { soundOn = !soundOn; applySound(); if (scene.active && scene.active.paused && !scene.active.ended) scene.active.play().catch(() => {}); });
+soundToggle.addEventListener('click', () => { soundOn = !soundOn; applySound(); if (soundOn && started && !music.startedOnce && !music.userPaused) musicAutoStart(); if (scene.active && scene.active.paused && !scene.active.ended) scene.active.play().catch(() => {}); });
 
 // ---- seamless 0→0 player ----
 const slots = [$('slotA'), $('slotB')];
@@ -418,6 +420,110 @@ buildTabs(); renderList(); renderTools(); renderAdminQueue();
 if (qp.get('admin') === '1') setAdmin(true);
 if (qp.get('clean') === '1') { cleanScreen = true; document.body.classList.add('clean'); renderTools(); }
 
+// ================= ФОНОВАЯ МУЗЫКА (админка) =================
+// Отдельный <audio>, играет тихо под живым звуком сцен. Громкость по умолчанию 20%.
+// Плейлист крутится по кругу. Общий выключатель звука (🔇 / «Смотреть без звука») глушит и музыку.
+const MUSIC = [
+  { file: "01_sneaky_snitch.mp3", title: "Sneaky Snitch", mood: "Игривая магия / слэпстик", artist: "Kevin MacLeod", source: "incompetech.com", license: "CC BY 4.0", dur: 136.65 },
+  { file: "02_monkeys_spinning_monkeys.mp3", title: "Monkeys Spinning Monkeys", mood: "Весёлое пиццикато / комедия", artist: "Kevin MacLeod", source: "incompetech.com", license: "CC BY 4.0", dur: 125.1 },
+  { file: "03_c_funk.mp3", title: "C-Funk", mood: "Уличный фанк / грув", artist: "Kevin MacLeod", source: "incompetech.com", license: "CC BY 4.0", dur: 170.34 },
+  { file: "04_backbay_lounge.mp3", title: "Backbay Lounge", mood: "Лёгкий джаз / лаунж", artist: "Kevin MacLeod", source: "incompetech.com", license: "CC BY 4.0", dur: 266.58 },
+  { file: "05_deadly_roulette.mp3", title: "Deadly Roulette", mood: "Загадочный фокус / джаз-нуар", artist: "Kevin MacLeod", source: "incompetech.com", license: "CC BY 4.0", dur: 159.32 },
+  { file: "06_happy_happy_game_show.mp3", title: "Happy Happy Game Show", mood: "Весёлый темп / драйв", artist: "Kevin MacLeod", source: "incompetech.com", license: "CC BY 4.0", dur: 158.69 },
+  { file: "07_airport_lounge.mp3", title: "Airport Lounge", mood: "Спокойный фон / лёгкий лаунж", artist: "Kevin MacLeod", source: "incompetech.com", license: "CC BY 4.0", dur: 307.7 },
+  { file: "08_going_bananas.mp3", title: "Going Bananas", mood: "Заводная комедия / драйв", artist: "Bryan Teoh", source: "FreePD.com (архив archive.org/details/freepd)", license: "CC0 / Public Domain", dur: 140.62 },
+];
+const bgm = new Audio();
+bgm.preload = 'none';
+bgm.loop = false;
+const music = { idx: 0, volume: 0.2, playing: false, wantPlay: false, userPaused: false, startedOnce: false, loaded: -1 };
+function musicAudible() { return soundOn && started; }
+function applyMusicOutput() {
+  bgm.volume = music.volume;
+  bgm.muted = !musicAudible();
+  if (!musicAudible()) { if (!bgm.paused) bgm.pause(); }
+  else if (music.wantPlay && bgm.paused) bgm.play().catch(() => {});
+  renderMusic();
+}
+function musicLoad(i, autoplay) {
+  music.idx = (i + MUSIC.length) % MUSIC.length;
+  const t = MUSIC[music.idx];
+  if (music.loaded !== music.idx) { bgm.src = 'audio/' + t.file; music.loaded = music.idx; }
+  if (autoplay) musicPlay();
+  else renderMusic();
+}
+function musicPlay() {
+  music.wantPlay = true; music.userPaused = false;
+  if (music.loaded !== music.idx) { bgm.src = 'audio/' + MUSIC[music.idx].file; music.loaded = music.idx; }
+  if (musicAudible()) bgm.play().catch(err => { mark('music-play-failed', { err: err && err.name }); });
+  renderMusic();
+}
+function musicPause() {
+  music.wantPlay = false; music.userPaused = true;
+  bgm.pause();
+  renderMusic();
+}
+function musicAutoStart() {
+  if (music.userPaused) { applyMusicOutput(); return; }
+  music.startedOnce = true;
+  musicPlay();
+}
+bgm.addEventListener('ended', () => { musicLoad(music.idx + 1, true); mark('music-next', { idx: music.idx }); });
+bgm.addEventListener('play', () => { music.playing = true; renderMusic(); });
+bgm.addEventListener('pause', () => { music.playing = false; renderMusic(); });
+bgm.addEventListener('error', () => { mark('music-error', { idx: music.idx }); if (music.wantPlay) setTimeout(() => musicLoad(music.idx + 1, true), 800); });
+
+function fmtDur(sec) { const m = Math.floor(sec / 60), s = Math.round(sec % 60); return m + ':' + String(s).padStart(2, '0'); }
+function buildMusicList() {
+  const ol = $('musList'); ol.innerHTML = '';
+  MUSIC.forEach((t, i) => {
+    const li = document.createElement('li');
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'mus-track'; b.dataset.idx = i;
+    b.innerHTML = '<span class="mus-ico">♪</span><span class="mus-txt"><span class="mus-mood"></span> <span class="mus-name"></span></span><span class="mus-dur"></span>';
+    b.querySelector('.mus-mood').textContent = t.mood;
+    b.querySelector('.mus-name').textContent = '— ' + t.title;
+    b.querySelector('.mus-dur').textContent = fmtDur(t.dur);
+    b.title = t.title + ' — ' + t.artist + ' (' + t.license + ')';
+    b.addEventListener('click', () => { if (music.idx === i && music.wantPlay && !bgm.paused) return; musicLoad(i, true); });
+    li.appendChild(b); ol.appendChild(li);
+  });
+  const creds = [...new Set(MUSIC.map(t => t.artist + ' — ' + t.license + ' (' + t.source + ')'))];
+  $('musCredits').textContent = 'Лицензии: Kevin MacLeod (incompetech.com) — CC BY 4.0, нужна атрибуция; Going Bananas — Bryan Teoh, FreePD, CC0.';
+}
+function renderMusic() {
+  const list = $('musList'); if (!list) return;
+  const t = MUSIC[music.idx];
+  const active = music.wantPlay && musicAudible() && !bgm.paused;
+  const playBtn = $('musPlay');
+  playBtn.textContent = music.wantPlay && !bgm.paused ? '⏸ Пауза' : '▶ Вкл';
+  playBtn.classList.toggle('on', music.wantPlay && !bgm.paused);
+  let st;
+  if (!started) st = 'включится после старта';
+  else if (!soundOn) st = 'звук выключен 🔇';
+  else if (active) st = '▶ ' + t.mood + ' — ' + t.title;
+  else if (music.wantPlay) st = '⏸ ' + t.title;
+  else st = 'пауза · ' + t.title;
+  $('musNow').textContent = st;
+  [...list.querySelectorAll('.mus-track')].forEach((b, i) => {
+    const on = i === music.idx && music.wantPlay;
+    b.classList.toggle('playing', on);
+    b.querySelector('.mus-ico').textContent = on ? (bgm.paused ? '❚❚' : '▶') : '♪';
+  });
+  if (music.shownIdx !== music.idx) {
+    music.shownIdx = music.idx;
+    const row = list.querySelector('.mus-track[data-idx="' + music.idx + '"]');
+    if (row && !$('admin').hidden) { const top = row.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop; if (top < list.scrollTop || top + row.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = Math.max(0, top - 4); }
+  }
+  $('musVolN').textContent = Math.round(music.volume * 100) + '%';
+}
+$('musPlay').addEventListener('click', () => { if (music.wantPlay && !bgm.paused) musicPause(); else musicPlay(); });
+$('musNext').addEventListener('click', () => musicLoad(music.idx + 1, true));
+$('musVol').addEventListener('input', e => { music.volume = Math.max(0, Math.min(1, Number(e.target.value) / 100)); bgm.volume = music.volume; renderMusic(); });
+$('musFold').addEventListener('click', () => $('admMusic').classList.toggle('folded'));
+bgm.volume = music.volume; bgm.muted = true;
+buildMusicList(); renderMusic();
+
 // ---- debug/testing hook ----
 window.__player = {
   log, scene, slots, slotClip, SCENES,
@@ -425,5 +531,6 @@ window.__player = {
     nextIdle: peekIdleClip(),
     slots: slots.map(s => ({ id: s.id, clip: slotClip.get(s), ct: +s.currentTime.toFixed(3), opacity: s.style.opacity, z: s.style.zIndex, paused: s.paused, ended: s.ended, ready: s.readyState })) }),
   click: key => { const it = LEFT.concat(RIGHT).find(i => i.key === key); if (it) onGift(it); },
+  music: () => ({ idx: music.idx, file: MUSIC[music.idx].file, title: MUSIC[music.idx].title, volume: bgm.volume, muted: bgm.muted, paused: bgm.paused, ct: +bgm.currentTime.toFixed(2), wantPlay: music.wantPlay, userPaused: music.userPaused, soundOn, src: bgm.currentSrc, tracks: MUSIC.length }),
 };
 })();

@@ -1,0 +1,17 @@
+Фоновая музыка для тестового стрима фокусов
+
+01 Sneaky Snitch — Kevin MacLeod (incompetech.com), CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+02 Monkeys Spinning Monkeys — Kevin MacLeod (incompetech.com), CC BY 4.0
+03 C-Funk — Kevin MacLeod (incompetech.com), CC BY 4.0
+04 Backbay Lounge — Kevin MacLeod (incompetech.com), CC BY 4.0
+05 Deadly Roulette — Kevin MacLeod (incompetech.com), CC BY 4.0
+06 Happy Happy Game Show — Kevin MacLeod (incompetech.com), CC BY 4.0
+07 Airport Lounge — Kevin MacLeod (incompetech.com), CC BY 4.0
+08 Going Bananas — Bryan Teoh, FreePD.com (архивная копия https://archive.org/details/freepd), CC0 / Public Domain
+
+Требуемая строка атрибуции для треков Kevin MacLeod:
+"<Название>" Kevin MacLeod (incompetech.com)
+Licensed under Creative Commons: By Attribution 4.0 License
+http://creativecommons.org/licenses/by/4.0/
+
+Все файлы нормализованы до -16 LUFS, MP3 128 kbps, 44.1 kHz stereo.

@@ -51,6 +51,26 @@
     <button class="admin-close" id="adminClose" type="button" aria-label="Закрыть">✕</button>
   </div>
   <div class="admin-now" id="adminNow">Сейчас: —</div>
+  <section class="adm-music" id="admMusic" aria-label="Фоновая музыка">
+    <div class="mus-head">
+      <span class="mus-title">🎵 Фоновая музыка</span>
+      <span class="mus-now" id="musNow">выключена</span>
+      <button class="mus-fold" id="musFold" type="button" aria-label="Свернуть список треков">▾</button>
+    </div>
+    <div class="mus-body" id="musBody">
+      <div class="mus-ctrls">
+        <button class="mus-btn" id="musPlay" type="button">▶ Вкл</button>
+        <button class="mus-btn" id="musNext" type="button">⏭ След. трек</button>
+      </div>
+      <div class="mus-vol">
+        <span>Громкость</span>
+        <input type="range" id="musVol" min="0" max="100" step="1" value="20" aria-label="Громкость фоновой музыки">
+        <b id="musVolN">20%</b>
+      </div>
+      <ol class="mus-list" id="musList"></ol>
+      <div class="mus-credits" id="musCredits"></div>
+    </div>
+  </section>
   <div class="admin-tools">
     <button class="adm-tool" id="admAuto" type="button">Авто-призывы: <b>ВКЛ</b></button>
     <button class="adm-tool" id="admClean" type="button">Чистый экран: <b>ВЫКЛ</b></button>

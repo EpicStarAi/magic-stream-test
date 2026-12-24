@@ -77,3 +77,29 @@ body.clean .menu, body.clean .goal, body.clean .status, body.clean .queue, body.
 .adm-badge.s2 { background: rgba(255,90,120,.4); }
 .adm-badge.s3 { background: rgba(60,200,130,.38); }
 @media (max-width: 520px) { .admin { width: 100%; border-left: 0; } }
+
+/* ---- админка: фоновая музыка ---- */
+.adm-music { margin: 0 14px 10px; border: 1px solid rgba(255,210,60,.45); border-radius: 14px; background: rgba(255,255,255,.04); overflow: hidden; }
+.mus-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px; }
+.mus-title { font-weight: 700; color: rgb(255,225,90); white-space: nowrap; }
+.mus-now { flex: 1; min-width: 0; font-size: 12px; color: rgba(255,255,255,.7); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+.mus-fold { flex: none; width: 30px; height: 30px; border-radius: 15px; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.08); color: #fff; font-size: 14px; cursor: pointer; }
+.adm-music.folded .mus-fold { transform: rotate(-90deg); }
+.adm-music.folded .mus-body { display: none; }
+.mus-body { padding: 0 10px 8px; }
+.mus-ctrls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mus-btn { font: inherit; font-weight: 700; color: #fff; padding: 10px 8px; border-radius: 12px; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.08); cursor: pointer; }
+.mus-btn.on { border-color: rgb(255,210,60); background: rgba(255,200,40,.25); }
+.mus-btn:active, .mus-track:active { transform: scale(.97); }
+.mus-vol { display: flex; align-items: center; gap: 10px; padding: 8px 0 4px; font-size: 13px; }
+.mus-vol input[type=range] { flex: 1; min-width: 0; accent-color: rgb(255,210,60); height: 28px; }
+.mus-vol b { width: 44px; text-align: right; color: rgb(255,225,90); }
+.mus-list { list-style: none; margin: 4px 0 0; padding: 0; max-height: 190px; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.mus-track { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; font: inherit; font-size: 13px; color: #fff; padding: 7px 8px; margin-bottom: 4px; border-radius: 10px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.05); cursor: pointer; }
+.mus-track .mus-ico { flex: none; width: 18px; text-align: center; color: rgba(255,255,255,.55); }
+.mus-track .mus-mood { font-weight: 700; }
+.mus-track .mus-name { color: rgba(255,255,255,.7); font-size: 12px; }
+.mus-track .mus-dur { margin-left: auto; flex: none; font-size: 11px; color: rgba(255,255,255,.5); }
+.mus-track.playing { border-color: rgb(255,210,60); background: rgba(255,200,40,.22); }
+.mus-track.playing .mus-ico { color: rgb(255,225,90); }
+.mus-credits { font-size: 10.5px; line-height: 1.3; color: rgba(255,255,255,.42); padding-top: 4px; }
