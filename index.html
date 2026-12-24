@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#050508">
+<title>GAME OVER — стрим фокусов (тест)</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="viewport">
+  <div class="stage" id="stage">
+    <img class="bg" src="img/bg.jpg" alt="">
+    <div class="scene" id="scene">
+      <img class="poster" src="img/anchor.jpg" alt="">
+      <video id="slotA" class="slot" playsinline webkit-playsinline muted preload="auto" disablepictureinpicture></video>
+      <video id="slotB" class="slot" playsinline webkit-playsinline muted preload="auto" disablepictureinpicture></video>
+    </div>
+
+    <div class="goal">
+      <div class="goal-title">ЦЕЛЬ СТРИМА: МЕГА-ФОКУС</div>
+      <div class="goal-track"><div class="goal-fill" id="goalFill"></div><div class="goal-text" id="goalText">0 / 1000 ❤</div></div>
+    </div>
+
+    <div class="menu left" id="menuLeft"></div>
+    <div class="menu right" id="menuRight"></div>
+
+    <div class="toasts" id="toasts"></div>
+
+    <div class="status small" id="status">тапай по экрану ❤ дари подарки — запускай фокусы</div>
+    <div class="queue" id="queue" hidden>В очереди: <b id="queueN">0</b></div>
+    <button class="sound-toggle" id="soundToggle" type="button" aria-label="Звук">🔇</button>
+    <div class="test-badge">ТЕСТ</div>
+
+    <div class="gate" id="gate">
+      <div class="gate-card">
+        <div class="gate-title">🎩 Стрим фокусов</div>
+        <button class="gate-btn" id="gateSound" type="button">🔊 Включить звук</button>
+        <button class="gate-mute" id="gateMute" type="button">Смотреть без звука</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
