@@ -103,3 +103,6 @@ body.clean .menu, body.clean .goal, body.clean .status, body.clean .queue, body.
 .mus-track.playing { border-color: rgb(255,210,60); background: rgba(255,200,40,.22); }
 .mus-track.playing .mus-ico { color: rgb(255,225,90); }
 .mus-credits { font-size: 10.5px; line-height: 1.3; color: rgba(255,255,255,.42); padding-top: 4px; }
+
+/* OBS Browser Source mode: hide gate, test badge, admin gear, sound button */
+body.obs .gate, body.obs .test-badge, body.obs .adm-open, body.obs #admOpen, body.obs #soundToggle { display: none !important; }

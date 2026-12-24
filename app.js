@@ -530,6 +530,12 @@ $('musVol').addEventListener('input', e => { music.volume = Math.max(0, Math.min
 $('musFold').addEventListener('click', () => $('admMusic').classList.toggle('folded'));
 bgm.volume = music.volume; bgm.muted = true;
 buildMusicList(); renderMusic();
+const isObs = qp.get('obs') === '1' || typeof window.obsstudio !== 'undefined' || /OBS\//i.test(navigator.userAgent);
+if (isObs) {
+  document.body.classList.add('obs');
+  $('gate').classList.add('hidden');
+  start(true);
+}
 
 // ---- debug/testing hook ----
 window.__player = {
