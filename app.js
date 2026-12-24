@@ -436,8 +436,8 @@ const MUSIC = [
 const bgm = new Audio();
 bgm.preload = 'none';
 bgm.loop = false;
-const music = { idx: 0, volume: 0.2, playing: false, wantPlay: false, userPaused: false, startedOnce: false, loaded: -1 };
-function musicAudible() { return soundOn && started; }
+const music = { idx: 0, volume: 0.35, playing: false, wantPlay: false, userPaused: false, startedOnce: false, loaded: -1 };
+function musicAudible() { return soundOn; }
 function applyMusicOutput() {
   bgm.volume = music.volume;
   bgm.muted = !musicAudible();
@@ -445,16 +445,23 @@ function applyMusicOutput() {
   else if (music.wantPlay && bgm.paused) bgm.play().catch(() => {});
   renderMusic();
 }
-function musicLoad(i, autoplay) {
+function musicLoad(i, autoplay, fromUser) {
   music.idx = (i + MUSIC.length) % MUSIC.length;
   const t = MUSIC[music.idx];
   if (music.loaded !== music.idx) { bgm.src = 'audio/' + t.file; music.loaded = music.idx; }
-  if (autoplay) musicPlay();
+  if (autoplay) musicPlay(!!fromUser);
   else renderMusic();
 }
-function musicPlay() {
+function musicPlay(fromUser) {
+  if (fromUser && !soundOn) {
+    soundOn = true;
+    for (const el of slots) el.muted = !(soundOn && el === scene.active);
+    soundToggle.textContent = '🔊';
+  }
   music.wantPlay = true; music.userPaused = false;
   if (music.loaded !== music.idx) { bgm.src = 'audio/' + MUSIC[music.idx].file; music.loaded = music.idx; }
+  bgm.volume = music.volume;
+  bgm.muted = !musicAudible();
   if (musicAudible()) bgm.play().catch(err => { mark('music-play-failed', { err: err && err.name }); });
   renderMusic();
 }
@@ -485,7 +492,7 @@ function buildMusicList() {
     b.querySelector('.mus-name').textContent = '— ' + t.title;
     b.querySelector('.mus-dur').textContent = fmtDur(t.dur);
     b.title = t.title + ' — ' + t.artist + ' (' + t.license + ')';
-    b.addEventListener('click', () => { if (music.idx === i && music.wantPlay && !bgm.paused) return; musicLoad(i, true); });
+    b.addEventListener('click', () => { if (music.idx === i && music.wantPlay && !bgm.paused && soundOn) return; musicLoad(i, true, true); });
     li.appendChild(b); ol.appendChild(li);
   });
   const creds = [...new Set(MUSIC.map(t => t.artist + ' — ' + t.license + ' (' + t.source + ')'))];
@@ -517,8 +524,8 @@ function renderMusic() {
   }
   $('musVolN').textContent = Math.round(music.volume * 100) + '%';
 }
-$('musPlay').addEventListener('click', () => { if (music.wantPlay && !bgm.paused) musicPause(); else musicPlay(); });
-$('musNext').addEventListener('click', () => musicLoad(music.idx + 1, true));
+$('musPlay').addEventListener('click', () => { if (music.wantPlay && !bgm.paused && soundOn) musicPause(); else musicPlay(true); });
+$('musNext').addEventListener('click', () => musicLoad(music.idx + 1, true, true));
 $('musVol').addEventListener('input', e => { music.volume = Math.max(0, Math.min(1, Number(e.target.value) / 100)); bgm.volume = music.volume; renderMusic(); });
 $('musFold').addEventListener('click', () => $('admMusic').classList.toggle('folded'));
 bgm.volume = music.volume; bgm.muted = true;
