@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<link rel="icon" href="data:,">
 <meta name="theme-color" content="#050508">
 <title>GAME OVER — стрим фокусов (тест)</title>
 <link rel="stylesheet" href="style.css">
@@ -41,6 +42,29 @@
     </div>
   </div>
 </div>
+
+<button class="admin-open" id="adminOpen" type="button" aria-label="Админ-панель">⚙️ Админка</button>
+
+<aside class="admin" id="admin" hidden aria-label="Админ-панель">
+  <div class="admin-head">
+    <div class="admin-title">⚙️ Админ-панель <span class="admin-sub">34 сцены</span></div>
+    <button class="admin-close" id="adminClose" type="button" aria-label="Закрыть">✕</button>
+  </div>
+  <div class="admin-now" id="adminNow">Сейчас: —</div>
+  <div class="admin-tools">
+    <button class="adm-tool" id="admAuto" type="button">Авто-призывы: <b>ВКЛ</b></button>
+    <button class="adm-tool" id="admClean" type="button">Чистый экран: <b>ВЫКЛ</b></button>
+    <button class="adm-tool" id="admGoalAdd" type="button">+100 к цели</button>
+    <button class="adm-tool" id="admGoalReset" type="button">Сбросить цель</button>
+  </div>
+  <div class="admin-queue-head">
+    <span>Очередь: <b id="admQueueN">0</b></span>
+    <button class="adm-clear" id="admClear" type="button">Очистить очередь</button>
+  </div>
+  <ol class="admin-queue" id="admQueue"><li class="empty">очередь пуста — идёт ожидание</li></ol>
+  <div class="admin-tabs" id="admTabs"></div>
+  <div class="admin-list" id="admList"></div>
+</aside>
 <script src="app.js"></script>
 </body>
 </html>

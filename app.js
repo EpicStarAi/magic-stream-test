@@ -1,18 +1,76 @@
-// Интерактивный плеер стрима фокусов (тест). Бесшовный 0→0 плеер по мотивам MILO-STREEM public/app.js:
+// Интерактивный плеер стрима фокусов (тест), 34 сцены (наборы 1–3) + админ-панель.
+// Бесшовный 0→0 плеер по мотивам MILO-STREEM public/app.js:
 // одна очередь, два <video>-слота; запасной слот заранее грузит следующий клип и стоит на кадре 0;
 // по 'ended' запасной стартует с кадра 0, а старый слот остаётся видимым (его последний кадр = якорь),
 // пока новый не отрисует свой кадр 0. Слоты никогда не получают display:none — только opacity и z-index.
+// Загрузка ленивая: при старте грузится только idle_01 (+ следующий клип в запасной слот), остальные — по мере надобности,
+// браузер кэширует уже сыгранные клипы (HTTP-кэш).
 (() => {
 'use strict';
 const $ = id => document.getElementById(id);
-const CLIPS = ['idle_01','tease_01','prompt_like_01','prompt_sub_01','prompt_gift_01','like_01','subscribe_01','donate_01','trick_ball_01','trick_washer_01','trick_money_01','trick_fire_01','combo_01'];
 const src = name => 'video/' + name + '.mp4';
-const IDLE = { clip: 'idle_01', kind: 'idle', key: null, status: 'тапай по экрану ❤ дари подарки — запускай фокусы' };
+
+// ---- library: 34 scenes ----
+const SCENES = [
+  // Ожидание
+  { clip: 'idle_01', cat: 'idle', set: 1, name: 'Спокойное ожидание' },
+  { clip: 's3_01_idle_alive', cat: 'idle', set: 3, name: 'Живое ожидание: микродействия' },
+  { clip: 's3_02_idle_bored', cat: 'idle', set: 3, name: 'Скучающий фокусник' },
+  // Фокусы
+  { clip: 'trick_ball_01', cat: 'trick', set: 1, name: 'Фокус с шаром' },
+  { clip: 'trick_washer_01', cat: 'trick', set: 1, name: 'Фокус с шайбой' },
+  { clip: 'trick_money_01', cat: 'trick', set: 1, name: 'Фокус с деньгами' },
+  { clip: 'trick_fire_01', cat: 'trick', set: 1, name: 'Фокус с огнём' },
+  { clip: 'combo_01', cat: 'trick', set: 1, name: 'Комбо: мега-фокус' },
+  { clip: 's2_01_silk_vanish', cat: 'trick', set: 2, name: 'Красный платок' },
+  { clip: 's2_02_red_rope', cat: 'trick', set: 2, name: 'Красная верёвка' },
+  { clip: 's2_03_traffic_light_tube', cat: 'trick', set: 2, name: 'Светофор в трубке' },
+  { clip: 's2_04_cups_and_balls', cat: 'trick', set: 2, name: 'Стаканчики и шарики' },
+  { clip: 's2_05_floating_ball', cat: 'trick', set: 2, name: 'Левитация шарика' },
+  // Приколы
+  { clip: 's2_06_wrong_magic_fail', cat: 'fun', set: 2, name: 'Неправильный фокус (фейл)' },
+  { clip: 's2_07_pompon_escape', cat: 'fun', set: 2, name: 'Помпон-непоседа' },
+  { clip: 's2_08_change_bag', cat: 'fun', set: 2, name: 'Волшебный мешочек' },
+  // Призывы
+  { clip: 's2_09_hypno_tease_tap', cat: 'prompt', set: 2, name: 'Гипно-дразнилка: тапай' },
+  { clip: 's3_03_prompt_likes_soft', cat: 'prompt', set: 3, name: 'А где же лайки? (мягко)' },
+  { clip: 's3_04_prompt_likes_fanatic', cat: 'prompt', set: 3, name: 'Тапай с фанатизмом!' },
+  { clip: 's3_05_prompt_subscribe', cat: 'prompt', set: 3, name: 'Намёк на подписку' },
+  { clip: 's3_06_prompt_gift_cheeky', cat: 'prompt', set: 3, name: 'Хитрый намёк на подарок' },
+  { clip: 's3_07_prompt_goal_close', cat: 'prompt', set: 3, name: 'Чуть-чуть до цели!' },
+  { clip: 'tease_01', cat: 'prompt', set: 1, name: 'Дразнилка с шаром' },
+  { clip: 'prompt_like_01', cat: 'prompt', set: 1, name: 'Просьба лайка' },
+  { clip: 'prompt_sub_01', cat: 'prompt', set: 1, name: 'Просьба подписки' },
+  { clip: 'prompt_gift_01', cat: 'prompt', set: 1, name: 'Просьба подарка' },
+  // Реакции
+  { clip: 's3_08_react_like_quick', cat: 'react', set: 3, name: 'Быстрая благодарность за лайк' },
+  { clip: 's3_09_react_sub_clean', cat: 'react', set: 3, name: 'Новый подписчик' },
+  { clip: 's3_10_react_big_donate_fanatic', cat: 'react', set: 3, name: 'Крупный донат с фанатизмом' },
+  { clip: 's3_11_react_goal_reached', cat: 'react', set: 3, name: 'Финал: цель достигнута' },
+  { clip: 's2_10_gift_shock_thanks', cat: 'react', set: 2, name: 'Шок и благодарность за подарок' },
+  { clip: 'like_01', cat: 'react', set: 1, name: 'Благодарность за лайк' },
+  { clip: 'subscribe_01', cat: 'react', set: 1, name: 'Благодарность за подписку' },
+  { clip: 'donate_01', cat: 'react', set: 1, name: 'Реакция на донат' },
+];
+const CATS = [
+  { id: 'all', label: 'Все' },
+  { id: 'idle', label: 'Ожидание' },
+  { id: 'trick', label: 'Фокусы' },
+  { id: 'fun', label: 'Приколы' },
+  { id: 'prompt', label: 'Призывы' },
+  { id: 'react', label: 'Реакции' },
+];
+const byClip = new Map(SCENES.map(s => [s.clip, s]));
+const sceneName = clip => { const s = byClip.get(clip); return s ? s.name + (s.set === 1 ? ' (набор 1)' : '') : clip; };
+
+const IDLES = ['idle_01', 's3_01_idle_alive', 's3_02_idle_bored'];
+const IDLE_STATUS = 'тапай по экрану ❤ дари подарки — запускай фокусы';
+const makeIdle = clip => ({ clip, kind: 'idle', key: null, status: IDLE_STATUS });
 
 const LEFT = [
-  { key: 'like', ico: '❤️', label: 'лайк', clip: 'like_01', toast: '❤️ Зритель: лайк!', status: '+1 лайк — спасибо!', goal: 20 },
-  { key: 'sub', ico: '⭐', label: 'подписка', clip: 'subscribe_01', toast: '⭐ Зритель подписался!', status: 'новый подписчик!', goal: 30 },
-  { key: 'donate', ico: '💰', label: 'донат', clip: 'donate_01', toast: '💰 Зритель: донат!', status: 'донат! спасибо!', goal: 120 },
+  { key: 'like', ico: '❤️', label: 'лайк', clip: 's3_08_react_like_quick', toast: '❤️ Зритель: лайк!', status: '+1 лайк — спасибо!', goal: 20 },
+  { key: 'sub', ico: '⭐', label: 'подписка', clip: 's3_09_react_sub_clean', toast: '⭐ Зритель подписался!', status: 'новый подписчик!', goal: 30 },
+  { key: 'donate', ico: '💰', label: 'донат', clip: 's3_10_react_big_donate_fanatic', toast: '💰 Зритель: донат!', status: 'донат! спасибо!', goal: 120 },
   { key: 'combo', ico: '💥', label: 'комбо', clip: 'combo_01', toast: '💥 Зритель: комбо!', status: 'КОМБО! большой подарок', goal: 250 },
 ];
 const RIGHT = [
@@ -21,15 +79,20 @@ const RIGHT = [
   { key: 'money', ico: '💵', label: 'деньги', clip: 'trick_money_01', toast: '🎁 Зритель: деньги!', status: 'фокус: ДЕНЬГИ', goal: 50 },
   { key: 'fire', ico: '🔥', label: 'огонь', clip: 'trick_fire_01', toast: '🎁 Зритель: огонь!', status: 'фокус: ОГОНЬ', goal: 50 },
 ];
+// авто-призывы: только чистые немые сцены наборов 2–3
 const PROMPTS = [
-  { clip: 'tease_01', kind: 'prompt', key: 'ball', status: 'хочешь фокус? жми подарок справа' },
-  { clip: 'prompt_like_01', kind: 'prompt', key: 'like', status: 'поставь лайк — он ответит' },
-  { clip: 'prompt_sub_01', kind: 'prompt', key: 'sub', status: 'подпишись, чтобы не пропустить фокусы' },
-  { clip: 'prompt_gift_01', kind: 'prompt', key: 'donate', status: 'пришли подарок — и будет фокус' },
-];
+  { clip: 's2_09_hypno_tease_tap', key: 'ball', status: 'угадай, где шарик — тапай!' },
+  { clip: 's3_03_prompt_likes_soft', key: 'like', status: 'а где же лайки? ❤️' },
+  { clip: 's3_04_prompt_likes_fanatic', key: 'like', status: 'тапай по экрану — ставь лайки!' },
+  { clip: 's3_05_prompt_subscribe', key: 'sub', status: 'подпишись, чтобы не пропустить фокусы' },
+  { clip: 's3_06_prompt_gift_cheeky', key: 'donate', status: 'пришли подарок — и будет фокус' },
+  { clip: 's3_07_prompt_goal_close', key: null, status: 'чуть-чуть до цели!' },
+].map(p => Object.assign(p, { kind: 'prompt' }));
+const GOAL_CLIP = 's3_11_react_goal_reached';
 const GOAL_MAX = 1000;
 const PROMPT_MIN_MS = 30000, PROMPT_MAX_MS = 45000;
 const QUEUE_MAX = 30;
+const qp = new URLSearchParams(location.search);
 
 // ---- stage scaling: logical 1080x1920 fitted into the viewport ----
 const stage = $('stage');
@@ -60,8 +123,20 @@ function toast(text) {
   toastsEl.appendChild(t); while (toastsEl.children.length > 3) toastsEl.firstChild.remove();
   setTimeout(() => t.remove(), 3100);
 }
-let goal = 0, goalShown = 0;
-function addGoal(v) { goal = Math.min(GOAL_MAX, goal + v); }
+
+// ---- goal ----
+let goal = 0, goalShown = 0, goalCelebrated = false;
+function addGoal(v) {
+  const before = goal;
+  goal = Math.max(0, Math.min(GOAL_MAX, goal + v));
+  if (goal >= GOAL_MAX && before < GOAL_MAX && !goalCelebrated) {
+    goalCelebrated = true;
+    enqueue({ clip: GOAL_CLIP, kind: 'admin', key: null, status: '🎉 ЦЕЛЬ ДОСТИГНУТА! Мега-фокус!' });
+    toast('🎉 Цель 100% — мега-фокус!');
+    mark('goal-reached');
+  }
+  if (goal < GOAL_MAX) goalCelebrated = false;
+}
 function renderGoal() {
   if (goalShown === goal) return;
   goalShown += Math.sign(goal - goalShown) * Math.max(1, Math.abs(goal - goalShown) / 8);
@@ -94,7 +169,6 @@ soundToggle.addEventListener('click', () => { soundOn = !soundOn; applySound(); 
 // ---- seamless 0→0 player ----
 const slots = [$('slotA'), $('slotB')];
 const slotClip = new Map();   // slot -> clip name loaded
-const blobs = new Map();      // clip -> blob: URL (fully downloaded, so swaps never wait on the network)
 const scene = { queue: [], current: null, active: null, swapping: false, safetyTimer: null, seq: 0 };
 const otherSlot = el => (slots[0] === el ? slots[1] : slots[0]);
 const log = [];
@@ -102,11 +176,25 @@ function mark(ev, extra) { log.push(Object.assign({ t: Math.round(performance.no
 
 function loadSlot(el, clip) {
   slotClip.set(el, clip);
-  const href = blobs.get(clip) || src(clip);
+  const href = src(clip);
   if (el.dataset.href !== href) { el.dataset.href = href; el.src = href; el.load(); }
   try { if (el.currentTime !== 0) el.currentTime = 0; } catch (e) { /* not seekable yet */ }
 }
-function nextClip() { return scene.queue[0] ? scene.queue[0].clip : IDLE.clip; }
+
+// idle rotation: idle_01 → s3_01 → s3_02 → idle_01 …  (the idle that comes next when the queue is empty)
+let idlePtr = 0;            // index of the NEXT idle in IDLES
+let plannedIdle = null;     // fixed choice for the upcoming gap (keeps standby prediction stable)
+function peekIdleClip() { if (!plannedIdle) plannedIdle = IDLES[idlePtr]; return plannedIdle; }
+function takeIdle() {
+  const clip = peekIdleClip();
+  plannedIdle = null;
+  idlePtr = (IDLES.indexOf(clip) + 1) % IDLES.length;
+  return makeIdle(clip);
+}
+// avoid showing the same idle twice in a row when the admin queued an idle scene
+function skipIdleIfSame(clip) { if (IDLES.includes(clip) && !plannedIdle && IDLES[idlePtr] === clip) idlePtr = (idlePtr + 1) % IDLES.length; }
+
+function nextClip() { return scene.queue[0] ? scene.queue[0].clip : peekIdleClip(); }
 function prepareStandby() {
   if (!scene.active || scene.swapping) return;
   const standby = otherSlot(scene.active);
@@ -166,14 +254,15 @@ function advanceScene(reason) {
   scene.current = null;
   if (finished) onItemEnd(finished, reason);
   let next = scene.queue.shift();
-  if (!next) next = Object.assign({}, IDLE);
+  if (next && next.kind === 'idle' && IDLES.includes(next.clip) && finished && finished.kind === 'idle') { /* admin idle queued */ }
+  if (!next) next = takeIdle();
+  else { skipIdleIfSame(next.clip); if (IDLES.includes(next.clip)) plannedIdle = null; }
+  // first scene ever: start with idle_01
+  if (!scene.active && !finished && next.kind === 'idle') { next = makeIdle('idle_01'); plannedIdle = null; idlePtr = 1; }
   // pick the slot that holds the next clip parked on frame 0, else the free one
   let target;
   if (!scene.active) target = slots[0];
-  else {
-    const standby = otherSlot(scene.active);
-    target = standby;
-  }
+  else target = otherSlot(scene.active);
   startItem(target, next);
   updateQueue();
 }
@@ -187,6 +276,7 @@ for (const el of slots) {
 function updateQueue() {
   const n = scene.queue.filter(i => i.kind === 'gift').length;
   queueEl.hidden = n === 0; queueN.textContent = n;
+  renderAdminQueue();
 }
 function enqueue(item) {
   if (scene.queue.length >= QUEUE_MAX) return false;
@@ -197,6 +287,7 @@ function enqueue(item) {
   updateQueue();
   return true;
 }
+function clearQueue() { scene.queue.length = 0; prepareStandby(); updateQueue(); }
 
 function onGift(it) {
   if (!started) return;
@@ -212,25 +303,28 @@ $('scene').addEventListener('click', () => onGift(LEFT[0]));
 
 function onItemStart(item) {
   setActiveKey(item.key);
-  setStatus(item.status || IDLE.status);
+  setStatus(item.status || IDLE_STATUS);
   if (item.kind === 'gift') addGoal(item.goal || 0);
+  renderAdminNow();
 }
 function onItemEnd(item) { /* clips always play to their end */ }
 
 // ---- engagement prompts: after 30–45 s of idle, queue one prompt (rotating) ----
-let idleMs = 0, promptIdx = 0, lastTick = performance.now();
+let idleMs = 0, promptIdx = 0, lastTick = performance.now(), autoPrompts = true;
+let promptFixedMs = 0;
 let nextPromptMs = PROMPT_MIN_MS + Math.random() * (PROMPT_MAX_MS - PROMPT_MIN_MS);
-const qp = new URLSearchParams(location.search);
-if (qp.get('prompt')) { const v = Number(qp.get('prompt')) * 1000; if (v > 0) nextPromptMs = v; } // for testing
+if (qp.get('prompt')) { const v = Number(qp.get('prompt')) * 1000; if (v > 0) { promptFixedMs = v; nextPromptMs = v; } } // for testing
+if (qp.get('autoprompt') === '0') autoPrompts = false;
 setInterval(() => {
   const now = performance.now(); const dt = now - lastTick; lastTick = now;
-  if (!started || document.hidden) return;
+  if (!started || document.hidden || !autoPrompts) return;
   if (scene.current && scene.current.kind === 'idle' && scene.queue.length === 0) {
     idleMs += dt;
     if (idleMs >= nextPromptMs) {
-      idleMs = 0; nextPromptMs = PROMPT_MIN_MS + Math.random() * (PROMPT_MAX_MS - PROMPT_MIN_MS);
-      enqueue(Object.assign({}, PROMPTS[promptIdx++ % PROMPTS.length]));
-      mark('prompt-queued', { clip: scene.queue[scene.queue.length - 1] && scene.queue[scene.queue.length - 1].clip });
+      idleMs = 0; nextPromptMs = promptFixedMs || (PROMPT_MIN_MS + Math.random() * (PROMPT_MAX_MS - PROMPT_MIN_MS));
+      const p = PROMPTS[promptIdx++ % PROMPTS.length];
+      enqueue(Object.assign({}, p));
+      mark('prompt-queued', { clip: p.clip });
     }
   }
 }, 250);
@@ -241,20 +335,95 @@ setInterval(() => {
   if (started && el && scene.current && !scene.swapping && el.paused && !el.ended) { mark('watchdog-play'); el.play().catch(() => {}); }
 }, 1000);
 
-// ---- preload everything into memory (blob URLs) so a swap never waits for the network ----
-async function preloadAll() {
-  await Promise.all(CLIPS.map(async c => {
-    try { const r = await fetch(src(c)); if (r.ok) blobs.set(c, URL.createObjectURL(await r.blob())); } catch (e) {}
-  }));
-  mark('preloaded', { n: blobs.size });
+// ================= АДМИН-ПАНЕЛЬ =================
+const admin = $('admin'), adminOpen = $('adminOpen');
+let adminCat = 'all', cleanScreen = false;
+const tabsEl = $('admTabs'), listEl = $('admList');
+
+function buildTabs() {
+  for (const c of CATS) {
+    const n = c.id === 'all' ? SCENES.length : SCENES.filter(s => s.cat === c.id).length;
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'adm-tab'; b.dataset.cat = c.id;
+    b.textContent = c.label + ' (' + n + ')';
+    b.addEventListener('click', () => { adminCat = c.id; renderList(); });
+    tabsEl.appendChild(b);
+  }
 }
-preloadAll();
+function renderList() {
+  for (const b of tabsEl.children) b.classList.toggle('on', b.dataset.cat === adminCat);
+  listEl.innerHTML = '';
+  const cats = adminCat === 'all' ? CATS.filter(c => c.id !== 'all') : CATS.filter(c => c.id === adminCat);
+  for (const c of cats) {
+    const items = SCENES.filter(s => s.cat === c.id);
+    const h = document.createElement('div'); h.className = 'adm-group'; h.textContent = c.label + ' (' + items.length + ')';
+    listEl.appendChild(h);
+    const grid = document.createElement('div'); grid.className = 'adm-grid';
+    for (const s of items) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'adm-scene'; b.dataset.clip = s.clip;
+      const label = s.name + (s.set === 1 ? ' (набор 1)' : '');
+      b.innerHTML = '<span class="adm-name"></span><span class="adm-badge s' + s.set + '">набор ' + s.set + '</span>';
+      b.querySelector('.adm-name').textContent = label;
+      b.addEventListener('click', () => adminQueueScene(s, b));
+      grid.appendChild(b);
+    }
+    listEl.appendChild(grid);
+  }
+}
+function adminQueueScene(s, btn) {
+  const kind = s.cat === 'idle' ? 'idle' : (s.cat === 'prompt' ? 'prompt' : 'admin');
+  const ok = enqueue({ clip: s.clip, kind, key: null, status: '🎬 ' + sceneName(s.clip), admin: true });
+  if (btn) { btn.classList.add('queued'); setTimeout(() => btn.classList.remove('queued'), 350); }
+  if (!ok) { const q = $('admQueueN'); q.textContent = 'полна'; }
+}
+function renderAdminQueue() {
+  const ol = $('admQueue'); if (!ol) return;
+  $('admQueueN').textContent = scene.queue.length;
+  ol.innerHTML = '';
+  if (!scene.queue.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = 'очередь пуста — идёт ожидание'; ol.appendChild(li); return; }
+  scene.queue.forEach((it, i) => {
+    const li = document.createElement('li');
+    li.textContent = (i + 1) + '. ' + sceneName(it.clip);
+    ol.appendChild(li);
+  });
+}
+function renderAdminNow() {
+  const el = $('adminNow'); if (!el) return;
+  el.textContent = 'Сейчас: ' + (scene.current ? sceneName(scene.current.clip) : '—') + '  ·  цель ' + goal + ' / ' + GOAL_MAX;
+}
+setInterval(() => { if (!admin.hidden) renderAdminNow(); }, 500);
+
+function setAdmin(open) {
+  admin.hidden = !open;
+  adminOpen.classList.toggle('open', open);
+  document.body.classList.toggle('admin-open', open);
+}
+adminOpen.addEventListener('click', () => setAdmin(admin.hidden));
+$('adminClose').addEventListener('click', () => setAdmin(false));
+
+function renderTools() {
+  $('admAuto').innerHTML = 'Авто-призывы: <b>' + (autoPrompts ? 'ВКЛ' : 'ВЫКЛ') + '</b>';
+  $('admAuto').classList.toggle('on', autoPrompts);
+  $('admClean').innerHTML = 'Чистый экран: <b>' + (cleanScreen ? 'ВКЛ' : 'ВЫКЛ') + '</b>';
+  $('admClean').classList.toggle('on', cleanScreen);
+}
+$('admAuto').addEventListener('click', () => { autoPrompts = !autoPrompts; idleMs = 0; renderTools(); });
+$('admClean').addEventListener('click', () => { cleanScreen = !cleanScreen; document.body.classList.toggle('clean', cleanScreen); renderTools(); });
+$('admGoalAdd').addEventListener('click', () => { addGoal(100); renderAdminNow(); });
+$('admGoalReset').addEventListener('click', () => { goal = 0; goalCelebrated = false; renderAdminNow(); });
+$('admClear').addEventListener('click', clearQueue);
+
+buildTabs(); renderList(); renderTools(); renderAdminQueue();
+if (qp.get('admin') === '1') setAdmin(true);
+if (qp.get('clean') === '1') { cleanScreen = true; document.body.classList.add('clean'); renderTools(); }
 
 // ---- debug/testing hook ----
 window.__player = {
-  log, scene, slots, slotClip, blobs,
-  state: () => ({ current: scene.current && scene.current.clip, queue: scene.queue.map(i => i.clip), active: scene.active && scene.active.id, goal,
-    slots: slots.map(s => ({ id: s.id, clip: slotClip.get(s), ct: +s.currentTime.toFixed(3), opacity: s.style.opacity, z: s.style.zIndex, paused: s.paused, ended: s.ended })) }),
+  log, scene, slots, slotClip, SCENES,
+  state: () => ({ current: scene.current && scene.current.clip, queue: scene.queue.map(i => i.clip), active: scene.active && scene.active.id, goal, autoPrompts, cleanScreen,
+    nextIdle: peekIdleClip(),
+    slots: slots.map(s => ({ id: s.id, clip: slotClip.get(s), ct: +s.currentTime.toFixed(3), opacity: s.style.opacity, z: s.style.zIndex, paused: s.paused, ended: s.ended, ready: s.readyState })) }),
   click: key => { const it = LEFT.concat(RIGHT).find(i => i.key === key); if (it) onGift(it); },
 };
 })();
