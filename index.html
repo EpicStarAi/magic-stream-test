@@ -6,7 +6,7 @@
 <link rel="icon" href="data:,">
 <meta name="theme-color" content="#050508">
 <title>GAME OVER — стрим фокусов (тест)</title>
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <div class="viewport">
@@ -51,6 +51,34 @@
     <button class="admin-close" id="adminClose" type="button" aria-label="Закрыть">✕</button>
   </div>
   <div class="admin-now" id="adminNow">Сейчас: —</div>
+  <details class="ai-live" id="aiLive" aria-label="AI-директор">
+    <summary><span>◉ AI LIVE · Директор</span><span class="live-pill" id="liveState">ВЫКЛ</span></summary>
+    <div class="live-body">
+      <p class="live-note" id="liveStatus" role="status">Откройте модуль для проверки подключения.</p>
+      <div class="live-row">
+        <button type="button" id="liveStart" disabled>▶ Начать звонок</button>
+        <button type="button" id="liveStop" disabled>■ Завершить</button>
+      </div>
+      <div class="live-row">
+        <button type="button" id="liveMic" disabled>🎙 Микрофон</button>
+        <button type="button" id="liveScreen" disabled>▣ Экран</button>
+        <button type="button" id="liveCamera" disabled>◉ Камера</button>
+      </div>
+      <p class="live-note" id="liveVision">Зрение: выключено</p>
+      <video id="livePreview" playsinline muted autoplay hidden></video>
+      <div class="live-row live-context">
+        <label><input type="checkbox" id="liveContext" checked> Контекст этого плеера</label>
+        <button type="button" id="liveSync" disabled>Обновить</button>
+      </div>
+      <div class="live-metrics"><span id="liveTime">00:00</span><span id="liveEstimate">≈ $0.00</span></div>
+      <audio id="liveAudio" controls autoplay hidden></audio>
+      <div class="live-captions" aria-label="Транскрипция разговора">
+        <div><b>Вы</b><p id="liveUserText">—</p></div>
+        <div><b>AI</b><p id="liveAiText">—</p></div>
+      </div>
+      <p class="live-note">Голос и выбранное видео отправляются в OpenAI. Используйте наушники и не захватывайте звук оператора в OBS. AI консультирует, не меняет сцены. Сеанс до 10 мин (локальный таймер); API платный.</p>
+    </div>
+  </details>
   <section class="adm-music" id="admMusic" aria-label="Фоновая музыка">
     <div class="mus-head">
       <span class="mus-title">🎵 Фоновая музыка</span>
@@ -86,5 +114,6 @@
   <div class="admin-list" id="admList"></div>
 </aside>
 <script src="app.js?v=3"></script>
+<script src="live-panel.js?v=1"></script>
 </body>
 </html>
